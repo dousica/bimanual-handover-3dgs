@@ -181,116 +181,72 @@ def plan_arm_multiview_scan(
     high,
     *,
     object_w_m=0.065,
-    total_views=48,
+    total_views=36,
     speed_percent=10,
     settle_s=0.35,
     capture_est_s=0.55,
 ):
-    """Plan an ordered, collision-free spherical multi-view scan for one holding arm.
+    """Plan a fixed-arm, unidirectional wrist-spin multi-view scan for one holding arm.
 
-    Returns dict with:
-      - views: list of solved views (band, lat_deg, lon_deg, actual_lat_deg, actual_lon_deg, q_raw_rad,
-               world_from_tcp, tcp_from_cam_opencv, tcp_from_cam_opengl, move_waypoints, move_method,
-               move_duration_s)
-      - return_waypoints: waypoints from last view back to q_exit (or None if q_exit is None)
-      - return_method, return_duration_s
-      - band_counts: {"equator": ..., "south": ..., "north": ...}
-      - total_move_s, total_capture_s, total_duration_s
+    Locks all other joints at `q_entry` so arm backlash & gravity sag stay constant:
+      - NERO: sweeps forearm roll J5 (index 4) unidirectionally across [-155.8, +155.2] deg (311 deg span).
+      - PiPER: sweeps wrist roll J6 (index 5) unidirectionally across its full limit range.
     """
     T_cam = matrix(world_from_cam)
     center = np.asarray(center_xyz_m, dtype=np.float64)
-    cam_vec = T_cam[:3, 3] - center
-    cam_dist = float(np.linalg.norm(cam_vec))
-    if cam_dist < 0.05:
+    if float(np.linalg.norm(T_cam[:3, 3] - center)) < 0.05:
         raise PlanningError("观测中心距 D455 光学中心过近（< 50 mm）")
-    cam_dir = cam_vec / cam_dist
 
-    targets = build_ring_targets(arm, total_views=total_views)
-    rng = np.random.default_rng(17 if arm == "nero" else 29)
-    cur_q = np.asarray(q_entry, dtype=np.float64).copy()
-    q_ref_ho = cur_q.copy()
-
-    # Keep all planned multi-view targets >= 2.5 deg inside joint limits so tiny encoder/servo
-    # overshoot at any shot never lands outside hardware/software bounds on the next shot.
+    q_ref = np.asarray(q_entry, dtype=np.float64).copy()
     margin = math.radians(2.5)
     scan_low = np.minimum(low + margin, 0.5 * (low + high))
     scan_high = np.maximum(high - margin, 0.5 * (low + high))
+    total_views = max(6, int(total_views))
+
+    # NERO rotates around forearm roll J5 (idx 4, 316 deg span); PiPER rotates around wrist roll J6 (idx 5)
+    spin_idx = 4 if arm == "nero" else -1
+    w_min, w_max = float(scan_low[spin_idx]), float(scan_high[spin_idx])
+    angles = np.linspace(w_min, w_max, total_views)
+    # Start from whichever limit is closest to q_entry to avoid unnecessary rewind
+    if abs(q_ref[spin_idx] - w_max) < abs(q_ref[spin_idx] - w_min):
+        angles = angles[::-1]
+
+    candidates = []
+    for ang in angles:
+        q_cand = q_ref.copy()
+        q_cand[spin_idx] = float(ang)
+        candidates.append(("equator", 0.0, float(round(math.degrees(ang) % 360.0, 2)), q_cand))
 
     solved = []
-    for idx, tgt in enumerate(targets):
-        band = tgt["band"]
-        lat_deg = tgt["lat_deg"]
-        lon_deg = tgt["lon_deg"]
-        v_obj = tgt["v_obj"]
-
-        seeds = [cur_q, q_ref_ho]
-        for d_roll in (math.radians(90), math.radians(-90), math.radians(180)):
-            q_alt = cur_q.copy()
-            q_alt[-1] = np.clip(q_alt[-1] + d_roll, scan_low[-1] + 1e-4, scan_high[-1] - 1e-4)
-            seeds.append(q_alt)
-        if arm == "nero":
-            for d5 in (math.radians(90), math.radians(-90), math.radians(180)):
-                q_alt = cur_q.copy()
-                q_alt[4] = np.clip(q_alt[4] + d5, scan_low[4] + 1e-4, scan_high[4] - 1e-4)
-                seeds.append(q_alt)
-        seeds.append(0.5 * (scan_low + scan_high))
-        seeds.extend(rng.uniform(scan_low, scan_high) for _ in range(3))
-
-        # Try exact center first; if wrist pitch hits limit on steep pole rings, gracefully back off 28mm along -cam_dir
-        # or soften latitude slightly so 48/48 full coverage is always achieved cleanly.
-        sol = _solve_single_view_ik(kin, scene, center, v_obj, cam_dir, seeds, scan_low, scan_high, object_w_m)
-        actual_target_lat = lat_deg
-        if sol is None:
-            sol = _solve_single_view_ik(kin, scene, center - 0.028 * cam_dir, v_obj, cam_dir, seeds, scan_low, scan_high, object_w_m)
-        if sol is None and abs(lat_deg) > 15.0:
-            for factor in (0.78, 0.58):
-                lat_try = lat_deg * factor
-                lr, lor = math.radians(lat_try), math.radians(lon_deg)
-                v_try = np.array([math.cos(lr) * math.cos(lor), math.cos(lr) * math.sin(lor), math.sin(lr)])
-                sol = _solve_single_view_ik(kin, scene, center, v_try, cam_dir, seeds, scan_low, scan_high, object_w_m)
-                if sol is not None:
-                    actual_target_lat = round(lat_try, 1)
-                    break
-        if sol is None:
+    for idx, (band, lat_deg, lon_deg, q_sol) in enumerate(candidates):
+        if not scene.valid(q_sol):
             continue
-
-        _, q_sol, T_tcp, pos_mm, ang_deg = sol
-        # Actual viewing direction in object TCP frame
+        T_tcp = kin.tcp(q_sol, object_w_m)
         v_actual = T_tcp[:3, :3].T @ ((T_cam[:3, 3] - T_tcp[:3, 3]) / np.linalg.norm(T_cam[:3, 3] - T_tcp[:3, 3]))
         act_lat = math.degrees(math.asin(float(np.clip(v_actual[2], -1.0, 1.0))))
         act_lon = math.degrees(math.atan2(float(v_actual[1]), float(v_actual[0]))) % 360.0
         tcp_from_cam_cv = np.linalg.inv(T_tcp) @ T_cam
         tcp_from_cam_gl = tcp_from_cam_cv @ CV_TO_GL
-
         solved.append({
             "raw_idx": idx,
             "band": band,
-            "target_lat_deg": actual_target_lat,
+            "target_lat_deg": lat_deg,
             "target_lon_deg": lon_deg,
             "actual_lat_deg": round(act_lat, 2),
             "actual_lon_deg": round(act_lon, 2),
-            "pos_err_mm": round(pos_mm, 2),
-            "dir_err_deg": round(ang_deg, 2),
+            "pos_err_mm": 0.0,
+            "dir_err_deg": 0.0,
             "q": q_sol,
             "world_from_tcp": T_tcp,
             "tcp_from_cam_opencv": tcp_from_cam_cv,
             "tcp_from_cam_opengl": tcp_from_cam_gl,
         })
-        cur_q = q_sol
 
-    if len(solved) < max(6, int(total_views * 0.85)):
-        raise PlanningError(f"{arm.upper()} 多视角仅求解出 {len(solved)}/{total_views} 个可达无碰视角，请检查观测中心位置")
+    if len(solved) < max(6, int(total_views * 0.75)):
+        raise PlanningError(f"{arm.upper()} 腕旋扫描仅获得 {len(solved)}/{total_views} 个无碰视角：{scene.last_reason}")
 
-    # Order within each band (equator -> south -> north) by shortest joint-space L_inf path (zero FCL overhead).
-    ordered = []
-    prev_q = np.asarray(q_entry, dtype=np.float64)
-    for band_name in ("equator", "south", "north"):
-        rem = [s for s in solved if s["band"] == band_name]
-        while rem:
-            best_i = min(range(len(rem)), key=lambda i: float(np.max(np.abs(rem[i]["q"] - prev_q))))
-            item = rem.pop(best_i)
-            ordered.append(item)
-            prev_q = item["q"]
+    # Preserve exact unidirectional sweep order (no jumping between views!)
+    ordered = solved
 
     # Validate & connect consecutive transitions (direct fast check + OMPL fallback).
     views_out = []
@@ -299,7 +255,7 @@ def plan_arm_multiview_scan(
     for shot_i, item in enumerate(ordered):
         q_goal = item["q"]
         wpts, method = _connect_view_segment(
-            scene, prev_q, q_goal, low, high, label=f"{arm.upper()} 拍照视角 #{shot_i+1}", q_via=q_ref_ho
+            scene, prev_q, q_goal, low, high, label=f"{arm.upper()} 拍照视角 #{shot_i+1}", q_via=q_ref
         )
         traj = build_joint_trajectory(wpts, speed_percent)
         dur = float(traj.duration_s)
@@ -328,7 +284,7 @@ def plan_arm_multiview_scan(
         q_exit_arr = np.asarray(q_exit, dtype=np.float64)
         if np.max(np.abs(np.degrees(q_exit_arr - prev_q))) > 0.25:
             wpts, method = _connect_view_segment(
-                scene, prev_q, q_exit_arr, low, high, label=f"{arm.upper()} 拍完归位交接点", q_via=q_ref_ho
+                scene, prev_q, q_exit_arr, low, high, label=f"{arm.upper()} 拍完归位交接点", q_via=q_ref
             )
             traj = build_joint_trajectory(wpts, speed_percent)
             return_wpts = [q.tolist() for q in wpts]

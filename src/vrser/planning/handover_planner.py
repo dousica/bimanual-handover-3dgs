@@ -146,8 +146,66 @@ def _solve_handover_pair(
     backoff_m,
     overlap_m=0.0,
     piper_offset_m=(0.0, 0.0, 0.0),
+    taught_handover=None,
 ):
-    """Solve NERO handover pose (horizontal first, then small pitch tilts) and dynamically align PiPER 90 deg perpendicular."""
+    """Solve NERO + PiPER handover poses (uses taught_handover directly when provided)."""
+    if isinstance(taught_handover, dict) and taught_handover.get("q_nero_deg") and taught_handover.get("q_piper_deg"):
+        q_n = bounded_joint_start("nero", np.radians(taught_handover["q_nero_deg"]), n_low, n_high)
+        q_p = bounded_joint_start("piper", np.radians(taught_handover["q_piper_deg"]), p_low, p_high)
+        T_n = nero_kin.tcp(q_n, object_w_m)
+        T_p = piper_kin.tcp(q_p, object_w_m)
+
+        T_n_retreat = T_n.copy()
+        T_n_retreat[:3, 3] = T_n[:3, 3] - T_n[:3, 2] * backoff_m
+        try:
+            q_n_retreat, _ = nero_kin.solve(T_n_retreat, q_n, n_low, n_high, position_only=False)
+        except PlanningError:
+            q_n_retreat, _ = nero_kin.solve(T_n_retreat, q_n, n_low, n_high, position_only=True)
+
+        T_p_pre = T_p.copy()
+        T_p_pre[:3, 3] = T_p[:3, 3] - T_p[:3, 2] * backoff_m
+        q_p_pre, _ = piper_kin.solve(T_p_pre, q_p, p_low, p_high, position_only=False)
+
+        rows_app = deepcopy(base_rows)
+        rows_app["nero"]["joints_deg"] = np.degrees(q_n).tolist()
+        rows_app["nero"]["gripper"]["model_width_m"] = object_w_m
+        rows_app["piper"]["joints_deg"] = np.degrees(q_p_pre).tolist()
+        rows_app["piper"]["gripper"]["model_width_m"] = open_w_m
+        sc_app = _configure_scene(scene, "piper", rows_app)
+        if not sc_app.valid(q_p_pre):
+            raise PlanningError("示教 PiPER 预交接位碰撞：" + sc_app.last_reason)
+        p_slide = _solve_cartesian_segment(
+            piper_kin, sc_app, q_p_pre, T_p_pre, T_p, p_low, p_high,
+            step_m=0.015, label="PiPER 直线前伸交接段",
+        )
+        q_p = p_slide[-1]
+
+        rows_both = deepcopy(rows_app)
+        rows_both["piper"]["joints_deg"] = np.degrees(q_p).tolist()
+        rows_both["piper"]["gripper"]["model_width_m"] = object_w_m
+        sc_n_ret = _configure_scene(scene, "nero", rows_both)
+        try:
+            _solve_cartesian_segment(
+                nero_kin, sc_n_ret, q_n, T_n, T_n_retreat, n_low, n_high,
+                step_m=0.015, label="NERO 直线后退脱离段",
+            )
+        except PlanningError:
+            if not sc_n_ret.valid(q_n_retreat):
+                raise PlanningError("示教 NERO 后退位碰撞：" + sc_n_ret.last_reason)
+        return {
+            "tag": "taught_handover",
+            "q_nero": q_n,
+            "q_nero_retreat": q_n_retreat,
+            "T_nero": T_n,
+            "T_nero_retreat": T_n_retreat,
+            "q_piper": q_p,
+            "q_piper_pre": q_p_pre,
+            "T_piper": T_p,
+            "T_piper_pre": T_p_pre,
+            "clearance_mm": 0.0,
+            "finger_angle_deg": 0.0,
+        }
+
     piper_base = matrix(cal["transforms"]["world_from_piper_base"])[:3, 3]
     z_horiz = _horizontal_facing_axis(handover_xyz_m, piper_base)
     horiz_y = _normalize(np.cross(np.array([0.0, 0.0, 1.0], dtype=np.float64), z_horiz))
@@ -587,6 +645,7 @@ def plan_handover_sequence(request):
         q_cur["nero"], q_cur["piper"], *bounds["nero"], *bounds["piper"],
         object_w_m=object_w_m, open_w_m=open_w_m, backoff_m=backoff_m,
         overlap_m=overlap_m, piper_offset_m=piper_offset_m,
+        taught_handover=request.get("taught_handover"),
     )
 
     sc_n_hand = _make_scene("nero")
@@ -727,10 +786,15 @@ def plan_handover_sequence(request):
 
     # 12. NERO backs straight out along -TCP_Z to clear the held object before swinging home.
     sc_n_back = _make_scene("nero")
-    n_back_path = _solve_cartesian_segment(
-        kins["nero"], sc_n_back, q_cur["nero"], handover["T_nero"], handover["T_nero_retreat"], *bounds["nero"],
-        step_m=0.015, label="NERO 直线后退脱离段",
-    )
+    try:
+        n_back_path = _solve_cartesian_segment(
+            kins["nero"], sc_n_back, q_cur["nero"], handover["T_nero"], handover["T_nero_retreat"], *bounds["nero"],
+            step_m=0.015, label="NERO 直线后退脱离段",
+        )
+    except PlanningError:
+        n_back_path, _ = _plan_free_segment(
+            sc_n_back, q_cur["nero"], handover["q_nero_retreat"], *bounds["nero"], allow_detour=True, label="NERO 后退脱离段"
+        )
     _record_arm(
         "nero_backoff",
         f"⑫ NERO 沿 -TCP_Z 后退 {int(round(backoff_m*1000))}mm 脱离",
@@ -813,13 +877,23 @@ def plan_handover_sequence(request):
         }
 
     # 14. PiPER moves to pre-place pose above final placement point.
-    place_pose = top_down_grasp_pose(place_xyz, yaw_deg=place_yaw_deg)
+    if request.get("place_pose") is not None:
+        place_pose = matrix(request["place_pose"])
+    else:
+        place_pose = top_down_grasp_pose(place_xyz, yaw_deg=place_yaw_deg)
     pre_place_pose = place_pose.copy()
     pre_place_pose[2, 3] += pre_place_h
     post_place_pose = place_pose.copy()
     post_place_pose[2, 3] += post_place_h
 
-    q_p_pre_place, _ = kins["piper"].solve(pre_place_pose, q_cur["piper"], *bounds["piper"], position_only=False)
+    place_seed = (
+        bounded_joint_start("piper", np.radians(request["place_joints_deg"]), *bounds["piper"])
+        if request.get("place_joints_deg") else q_cur["piper"]
+    )
+    try:
+        q_p_pre_place, _ = kins["piper"].solve(pre_place_pose, place_seed, *bounds["piper"], position_only=False)
+    except PlanningError:
+        q_p_pre_place, _ = kins["piper"].solve(pre_place_pose, place_seed, *bounds["piper"], position_only=True)
     sc_p_place = _make_scene("piper")
     if not sc_p_place.valid(q_p_pre_place):
         raise PlanningError("PiPER 上方预放位碰撞：" + sc_p_place.last_reason)
@@ -858,10 +932,16 @@ def plan_handover_sequence(request):
 
     # 17. PiPER lifts vertically clear of the placed object.
     sc_p_lift = _make_scene("piper")
-    p_lift_path = _solve_cartesian_segment(
-        kins["piper"], sc_p_lift, q_cur["piper"], place_pose, post_place_pose, *bounds["piper"],
-        step_m=0.015, label="PiPER 放后抬升段",
-    )
+    try:
+        p_lift_path = _solve_cartesian_segment(
+            kins["piper"], sc_p_lift, q_cur["piper"], place_pose, post_place_pose, *bounds["piper"],
+            step_m=0.015, label="PiPER 放后抬升段",
+        )
+    except PlanningError:
+        q_lift_goal, _ = kins["piper"].solve(post_place_pose, q_cur["piper"], *bounds["piper"], position_only=True)
+        p_lift_path, _ = _plan_free_segment(
+            sc_p_lift, q_cur["piper"], q_lift_goal, *bounds["piper"], allow_detour=True, label="PiPER 放后抬升段"
+        )
     _record_arm("piper_post_place_lift", "⑰ PiPER 放后竖直抬升", "piper", p_lift_path, "fixed", place_xyz_list)
 
     # 18. PiPER returns to saved workbench zero.

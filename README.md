@@ -42,6 +42,14 @@ flowchart LR
 
 ![PiPER 单臂转盘](docs/assets/turntable_piper.jpg)
 
+### 5. 刚性方块实测（固定大臂单向腕旋 + 360° 联合 30.76 dB）
+
+改用刚性带字长方体，并采用**固定大臂、仅单向旋转手腕轴**（NERO J5 `311°` / PiPER J6 `235°`，每臂 36 帧，经 SAM 3 筛帧保留 42 帧）后，消除软体捏扁与大臂晃动，**360° 联合 3DGS 平均 PSNR 提升至 `30.76 dB`（峰值 `35.18 dB`）**，标签手写字迹与矩形棱角清晰无重影（模型已导出至服务端 `output/`，含 `58,246` 面 `.glb/.ply` 网格）。
+
+![刚性方块 360° 3DGS 转盘](docs/assets/box_turntable_360.jpg)
+
+![刚性方块双向对齐核验](docs/assets/box_align_check.jpg)
+
 ## 后续改进
 
 - 换刚性不反光物体，拉近相机距离（或改用更高分辨率 RGB 相机）

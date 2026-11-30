@@ -149,8 +149,8 @@ class PickPanel:
         wps = self.waypoints.get("waypoints", {})
         fixed_pick_mm = tuple(wps.get("nero_pick_fixed", {}).get("tcp_world_mm", [-105.11, -28.07, 22.4]))
         handover_mm = tuple(wps.get("piper_handover", {}).get("tcp_world_mm", [-18.32, 74.45, 328.81]))
-        place_saved = wps.get("piper_place_A", {}).get("tcp_world_mm", [157.99, 3.16, 1.14])
-        place_init_z = round(max(42.0, float(fixed_pick_mm[2]) + 20.0), 1)
+        place_saved = wps.get("piper_place_A", {}).get("tcp_world_mm", [165.48, 4.43, 62.01])
+        place_init_z = round(max(15.0, float(place_saved[2])), 1)
 
         gui = viewer.server.gui
         with tabs.add_tab("双臂拍摄交接"):
@@ -161,7 +161,7 @@ class PickPanel:
 
             with gui.add_folder("多视角球面拍照（D455 固定相机）", expand_by_default=True):
                 self.enable_multiview = gui.add_checkbox("开启双臂多视角拍照（导出 2DGS 数据集）", True)
-                self.views_per_arm = gui.add_slider("每臂拍摄张数（双臂合计 ×2）", min=12, max=48, step=6, initial_value=48)
+                self.views_per_arm = gui.add_slider("每臂拍摄张数（双臂合计 ×2）", min=12, max=48, step=6, initial_value=36)
                 self.capture_settle_s = gui.add_slider("每张停稳静置 / s", min=0.20, max=0.80, step=0.05, initial_value=0.35)
                 self.show_frustums = gui.add_checkbox("预览中显示虚拟相机球面视锥", True)
                 self.btn_lock_cam = gui.add_button("调优并锁定 D455 手动曝光/白平衡（50Hz）")
@@ -176,7 +176,7 @@ class PickPanel:
                     (float(place_saved[0]), float(place_saved[1]), place_init_z),
                     step=1.0,
                 )
-                self.place_match_pick_z = gui.add_checkbox("放置高度 Z 自动对齐抓取高度（+20 mm）", True)
+                self.place_match_pick_z = gui.add_checkbox("放置高度 Z 自动对齐抓取高度（+20 mm）", False)
                 self.yaw_deg = gui.add_slider("抓取/放置 Yaw / °", min=-180.0, max=180.0, step=5.0, initial_value=0.0)
 
             with gui.add_folder("轨迹速度与力控夹爪参数", expand_by_default=False):
@@ -320,7 +320,12 @@ class PickPanel:
 
     def _build_grasp_pose(self):
         xyz = np.asarray(self.picked_xyz.value, dtype=np.float64) / 1000.0
-        pose = top_down_grasp_pose(xyz, yaw_deg=float(self.yaw_deg.value))
+        n_pick = self.waypoints.get("waypoints", {}).get("nero_pick_fixed", {})
+        if n_pick.get("tcp_world_matrix") is not None and abs(float(self.yaw_deg.value)) < 1e-3:
+            pose = np.asarray(n_pick["tcp_world_matrix"], dtype=np.float64).copy()
+        else:
+            pose = top_down_grasp_pose(xyz, yaw_deg=float(self.yaw_deg.value))
+        pose[:3, 3] = xyz
         pose[2, 3] = max(0.010, float(xyz[2]))
         return pose
 
@@ -379,6 +384,16 @@ class PickPanel:
             if self.place_match_pick_z.value:
                 place_xyz[2] = max(0.015, float(self.grasp_pose[2, 3]) + 0.020)
 
+            wps = self.waypoints.get("waypoints", {})
+            n_ho = wps.get("nero_handover", {})
+            p_ho = wps.get("piper_handover", {})
+            p_pl = wps.get("piper_place_A", {})
+            taught_handover = (
+                {"q_nero_deg": n_ho["raw_joints_deg"], "q_piper_deg": p_ho["raw_joints_deg"]}
+                if n_ho.get("raw_joints_deg") and p_ho.get("raw_joints_deg") else None
+            )
+            place_pose_mat = p_pl.get("tcp_world_matrix")
+
             enable_mv = bool(self.enable_multiview.value)
             views_n = int(self.views_per_arm.value)
             request = {
@@ -389,6 +404,9 @@ class PickPanel:
                 "grasp_pose": self.grasp_pose.tolist(),
                 "handover_xyz_m": handover_xyz.tolist(),
                 "place_xyz_m": place_xyz.tolist(),
+                "place_pose": place_pose_mat,
+                "place_joints_deg": p_pl.get("raw_joints_deg"),
+                "taught_handover": taught_handover,
                 "pre_grasp_height_mm": float(self.pre_height_mm.value),
                 "lift_height_mm": float(self.lift_height_mm.value),
                 "handover_backoff_mm": float(self.handover_backoff_mm.value),
