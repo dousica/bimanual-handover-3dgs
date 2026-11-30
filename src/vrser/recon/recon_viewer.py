@@ -111,9 +111,10 @@ def _serve_omniscan(run_dir: Path, viser_port: int, qa_port: int):
         )
 
     h_mesh = None
-    if (run_dir / "tennis_ball_mesh.ply").is_file():
+    mesh_file = next((p for p in (run_dir / "model_mesh.ply", run_dir / "tennis_ball_mesh.ply") if p.is_file()), None)
+    if mesh_file is not None:
         import trimesh
-        tm = trimesh.load(str(run_dir / "tennis_ball_mesh.ply"), process=False)
+        tm = trimesh.load(str(mesh_file), process=False)
         h_mesh = server.scene.add_mesh_trimesh("/mesh/tsdf_mesh", tm, visible=False)
 
     f1 = _frustums_from_matrices(report.get("cams_s1_centered", []))

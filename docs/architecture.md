@@ -39,7 +39,7 @@ flowchart TB
 | `vrser.execution` | `pick_executor.py` | 孤立子进程下串行执行抓取 → NERO 扫拍 → 空中交接 → PiPER 扫拍 → 放置回零，并同步触发 D455 无损采图 |
 | `vrser.calibration` | `calibration_core.py`, `calibration_workbench.py`, `gripper_calibration.py`, `gripper_workbench.py` | 双臂外参/手眼/闭环标定数学求解与 Web UI；夹爪宽度映射与力控阈值标定 |
 | `vrser.ui` | `app.py`, `pick_panel.py`, `tcp_control.py`, `workspace_cloud.py` | Viser 双臂数字孪生主界面、双臂拍摄交接交互面板、TCP 点动回零与工作区点云预览 |
-| `vrser.recon` | `recon_viewer.py` | 本地零延迟 Viser 3DGS 实时交互渲染器（`:18080`）与 12 视角转盘静态页（`:16006`） |
+| `vrser.recon` | `sam3_masks.py`, `train_3dgs.py`, `recon_viewer.py` | GPU 端 SAM 3 物体/夹爪双掩码与筛帧、Omni-Scan 3DGS 训练对齐与网格导出、本地 Viser 3DGS 预览器（`:18080 / :16006`） |
 
 ---
 

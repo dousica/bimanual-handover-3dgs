@@ -49,7 +49,30 @@ systemctl --user restart vrser.service
 
 ---
 
-## 4. 本地查看 3DGS 重建结果
+## 4. 云端 GPU 轻量化 3DGS 训练（不含权重）
+
+在任意带 NVIDIA GPU 的机器（如 AutoDL RTX 5090）上安装本项目及 `[recon]` 可选依赖后，只需指定本地 SAM 3 权重目录即可两步跑完：
+
+```bash
+pip install -e ".[recon]"
+
+# 1. 去畸变 + SAM 3 物体/夹爪双掩码 + 自动筛帧
+python -m vrser.recon.sam3_masks \
+  --capture-dir /path/to/cap-<id> \
+  --out-dir /path/to/work/<id> \
+  --sam3-weights /path/to/sam3-weights \
+  --prompt "cube"
+
+# 2. Omni-Scan 3DGS 训练 + 双向对齐 + 导出转盘图 / 3DGS / 网格
+python -m vrser.recon.train_3dgs \
+  --work-dir /path/to/work/<id> \
+  --out-dir /path/to/work/<id>/omniscan_out \
+  --export-mesh
+```
+
+---
+
+## 5. 本地查看 3DGS 重建结果
 
 将云端训练输出的 `omniscan_v2/` 目录（包含 `splats_web.npz`、`omni_report.json`、`turntable_12view.jpg`，可选 `piper_splats.npz`、`tennis_ball_mesh.ply`）放至 `records/reconstructions/<capture_id>/omniscan_v2/`，启动预览器：
 

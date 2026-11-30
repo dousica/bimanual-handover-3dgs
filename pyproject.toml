@@ -19,9 +19,20 @@ dependencies = [
     "pyAgxArm",
 ]
 
+[project.optional-dependencies]
+recon = [
+    "torch",
+    "transformers",
+    "gsplat",
+    "opencv-python-headless",
+    "open3d",
+]
+
 [project.scripts]
 vrser = "vrser.ui.app:main"
 vrser-viewer = "vrser.recon.recon_viewer:main"
+vrser-masks = "vrser.recon.sam3_masks:main"
+vrser-train = "vrser.recon.train_3dgs:main"
 vrser-calibrate = "vrser.calibration.calibration_workbench:main"
 vrser-gripper = "vrser.calibration.gripper_workbench:main"
 

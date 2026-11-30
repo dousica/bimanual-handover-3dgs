@@ -52,14 +52,18 @@ flowchart LR
 ## 运行
 
 ```bash
-# 安装
+# 本地安装（机器人控制 + 可视化）
 .venv/bin/pip install --no-build-isolation --no-deps -e .
 
 # 启动双臂工作台 (http://127.0.0.1:8770)
 .venv/bin/python -m vrser
 
+# 云端 GPU 重建（不含权重，仅需指定本地 SAM 3 权重目录）
+python -m vrser.recon.sam3_masks --capture-dir <capture_dir> --out-dir <work_dir> --sam3-weights <sam3_weights> --prompt "cube"
+python -m vrser.recon.train_3dgs --work-dir <work_dir> --out-dir <out_dir> --export-mesh
+
 # 启动本地 3DGS 预览 (http://127.0.0.1:18080 / :16006)
-.venv/bin/python -m vrser.recon.recon_viewer records/reconstructions/<capture_id>/omniscan_v2
+.venv/bin/python -m vrser.recon.recon_viewer <out_dir>
 ```
 
 详细模块说明与操作步骤见 [docs/architecture.md](docs/architecture.md) 和 [docs/operation_guide.md](docs/operation_guide.md)。
