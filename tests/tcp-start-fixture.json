@@ -1,0 +1,134 @@
+{
+  "recorded_at": 1795788139.4977956,
+  "rows": {
+    "piper": {
+      "ok": true,
+      "stable": true,
+      "timestamp": 1795788139.4977956,
+      "age_s": 0.002388477325439453,
+      "skew_s": 0.00037932395935058594,
+      "joints_deg": [
+        25.013,
+        -0.451,
+        -1.566,
+        0.863,
+        12.913,
+        7.289
+      ],
+      "joint_timestamp": 1795788139.498175,
+      "base_from_tool": [
+        [
+          -0.15235770857689626,
+          -0.4084196957941025,
+          0.8999891558928088,
+          0.048808
+        ],
+        [
+          0.0849824169162381,
+          0.9018338483983921,
+          0.42364336262712854,
+          0.023111
+        ],
+        [
+          -0.9846649772649946,
+          0.14102858564985632,
+          -0.10269284579428552,
+          0.20246499999999998
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ],
+      "error": null,
+      "mode_code": 2,
+      "teach_code": 2,
+      "teach_ended": true,
+      "teach_settled": true,
+      "teach_recording_at": 0,
+      "interface": "can0",
+      "adapter_serial": "003100405343570F20363330",
+      "joint_count": 6,
+      "gripper": {
+        "ok": true,
+        "raw_width_mm": 1.0,
+        "effort_raw": -1,
+        "status": 64,
+        "error": null,
+        "timestamp": 1795788139.4984348,
+        "interface": "can0",
+        "width_mm": 0.617283950617284,
+        "model_width_m": 0.000617283950617284,
+        "width_source": "previous physical width calibration"
+      }
+    },
+    "nero": {
+      "ok": true,
+      "stable": true,
+      "timestamp": 1795788139.4836998,
+      "age_s": 0.01753997802734375,
+      "skew_s": 0.014534950256347656,
+      "joints_deg": [
+        120.851,
+        -107.009,
+        -2.298,
+        125.798,
+        -3.874,
+        -4.982,
+        97.141
+      ],
+      "joint_timestamp": 1795788139.4982347,
+      "base_from_tool": [
+        [
+          0.416838906889474,
+          -0.2674888929990856,
+          0.868731844601838,
+          -0.094521
+        ],
+        [
+          -0.7963234731526793,
+          0.3533848407773244,
+          0.4909053680851732,
+          0.186825
+        ],
+        [
+          -0.4383083980592235,
+          -0.8964200167504678,
+          -0.06570313356186655,
+          0.301213
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ],
+      "error": null,
+      "mode_code": 3,
+      "teach_code": 0,
+      "teach_ended": false,
+      "teach_settled": false,
+      "teach_recording_at": 0,
+      "pose_joint_skew_s": 0.014534950256347656,
+      "display_joint_source": "fresh_complete_packet",
+      "interface": "can1",
+      "adapter_serial": "004100424648571520303731",
+      "joint_count": 7,
+      "gripper": {
+        "ok": true,
+        "raw_width_mm": 0.0,
+        "effort_raw": -18,
+        "status": 64,
+        "error": null,
+        "timestamp": 1795788139.4977193,
+        "interface": "can1",
+        "width_mm": 0.0,
+        "model_width_m": 0.0,
+        "width_source": "raw SDK width; no independent width calibration"
+      }
+    }
+  }
+}

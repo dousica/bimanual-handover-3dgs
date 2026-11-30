@@ -1,0 +1,29 @@
+{
+  "captured_at": 1795947908.2733526,
+  "source": "updated NERO safe zero inside firmware limits (J2=-97.5 deg)",
+  "arms": {
+    "piper": {
+      "joints_deg": [
+        5.333,
+        6.304,
+        -4.175,
+        3.852,
+        5.732,
+        -7.377
+      ],
+      "adapter_serial": "003100405343570F20363330"
+    },
+    "nero": {
+      "joints_deg": [
+        90.484,
+        -97.5,
+        0.159,
+        120.774,
+        3.009,
+        1.171,
+        86.14
+      ],
+      "adapter_serial": "004100424648571520303731"
+    }
+  }
+}

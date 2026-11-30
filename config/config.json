@@ -1,0 +1,18 @@
+{
+  "data_url": "http://127.0.0.1:8766",
+  "viewer_host": "127.0.0.1",
+  "viewer_port": 8770,
+  "health_port": 8771,
+  "feedback_hz": 15,
+  "image_hz": 3,
+  "collision_hz": 3,
+  "wrist_camera_enabled": false,
+  "same_gripper_model": true,
+  "adapters": {
+    "piper": "003100405343570F20363330",
+    "nero": "004100424648571520303731"
+  },
+  "nominal_tcp": true,
+  "planning_enabled": true,
+  "motion_execution_enabled": true
+}

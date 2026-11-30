@@ -1,0 +1,25 @@
+{
+  "schema": "vrser.gripper_force_calibration.v1",
+  "arms": {
+    "piper": {
+      "thresholds": {
+        "release_max_n": 0.15,
+        "grasp_min_n": 0.5,
+        "min_object_width_mm": 3.0,
+        "dwell_ms": 250
+      },
+      "samples": [],
+      "note": "operator verified: released < 0.15 N sustained, grasped > 0.50 N sustained"
+    },
+    "nero": {
+      "thresholds": {
+        "release_max_n": 0.15,
+        "grasp_min_n": 0.5,
+        "min_object_width_mm": 3.0,
+        "dwell_ms": 250
+      },
+      "samples": [],
+      "note": "operator verified: released < 0.15 N sustained, grasped > 0.50 N sustained"
+    }
+  }
+}

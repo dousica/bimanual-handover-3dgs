@@ -1,0 +1,14 @@
+[Unit]
+Description=VRSER Viser dual-arm digital twin
+After=network.target
+
+[Service]
+Type=simple
+WorkingDirectory=/home/dous/Projects/VRSER
+ExecStart=/home/dous/Projects/VRSER/start.sh
+Restart=on-failure
+RestartSec=2
+Environment=PYTHONDONTWRITEBYTECODE=1
+
+[Install]
+WantedBy=default.target

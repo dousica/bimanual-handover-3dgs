@@ -1,0 +1,24 @@
+{
+  "repository": "https://github.com/agilexrobotics/agx_arm_urdf",
+  "commit": "680fa925cd00db7e2628563d2edc5540963045de",
+  "same_gripper_model": "AGX Gripper; user confirmed identical hardware on both arms",
+  "tcp": "nominal gripper_base +Z 0.138m; physical TCP not independently measured",
+  "models": {
+    "piper": {
+      "path": "models/piper.urdf",
+      "sha256": "69687429a14060ab531f55aa91ed42b7be9dedcfb134cef7fdfba8c4dbed184a",
+      "links": 14,
+      "joints": 13,
+      "source": "vendor/agx_arm_urdf/piper/urdf/piper_with_gripper_description.xacro",
+      "visuals": "STL-derived GLB, at most 14000 faces/link; collision assets unchanged"
+    },
+    "nero": {
+      "path": "models/nero.urdf",
+      "sha256": "f246b509d34c89933c4dad842851deca750e47dcd945655b54e121a93f7d7bdf",
+      "links": 15,
+      "joints": 14,
+      "source": "vendor/agx_arm_urdf/nero/urdf/nero_with_gripper_description.xacro",
+      "visuals": "STL-derived GLB, at most 14000 faces/link; collision assets unchanged"
+    }
+  }
+}

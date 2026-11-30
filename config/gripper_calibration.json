@@ -1,0 +1,49 @@
+{
+  "piper": {
+    "points_mm": [
+      [
+        1.1,
+        1.0
+      ],
+      [
+        16.1,
+        10.0
+      ],
+      [
+        30.5,
+        22.0
+      ],
+      [
+        41.6,
+        33.0
+      ],
+      [
+        56.1,
+        50.0
+      ],
+      [
+        72.1,
+        70.0
+      ],
+      [
+        81.1,
+        80.0
+      ],
+      [
+        91.8,
+        91.0
+      ],
+      [
+        103.6,
+        103.6
+      ]
+    ],
+    "source": "/home/dous/Projects/PiperLab/harness/records/gripper-zero.json",
+    "status": "physical width calibration",
+    "updated_at": 1795877672.9700816
+  },
+  "nero": {
+    "points_mm": null,
+    "status": "verified 1:1 raw SDK width (0~100 mm accurate)"
+  }
+}

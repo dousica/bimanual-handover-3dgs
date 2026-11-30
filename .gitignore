@@ -1,0 +1,15 @@
+.venv/
+__pycache__/
+*.py[cod]
+*.egg-info/
+build/
+dist/
+records/plans/
+records/connections/
+records/captures/
+records/reconstructions/
+records/health.json
+records/health.tmp
+records/last-feedback.json
+records/last-feedback.tmp
+records/motion.lock

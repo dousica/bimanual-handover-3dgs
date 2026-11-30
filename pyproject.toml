@@ -1,0 +1,29 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "vrser"
+version = "1.0.0"
+description = "Dual-arm robotic digital twin, spherical multi-view capture, handover, and 3DGS reconstruction workbench."
+readme = "README.md"
+requires-python = ">=3.10"
+dependencies = [
+    "numpy",
+    "scipy",
+    "trimesh",
+    "viser",
+    "pillow",
+    "python-can",
+    "python-fcl",
+    "pyAgxArm",
+]
+
+[project.scripts]
+vrser = "vrser.ui.app:main"
+vrser-viewer = "vrser.recon.recon_viewer:main"
+vrser-calibrate = "vrser.calibration.calibration_workbench:main"
+vrser-gripper = "vrser.calibration.gripper_workbench:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]

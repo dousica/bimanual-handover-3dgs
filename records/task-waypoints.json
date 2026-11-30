@@ -1,0 +1,66 @@
+{
+  "schema": "vrser.task_waypoints.v1",
+  "waypoints": {
+    "nero_pick_fixed": {
+      "label": "NERO · 临时固定抓取点",
+      "arm": "nero",
+      "captured_at": 1795928561.1638093,
+      "tcp_world_mm": [
+        -105.11,
+        -28.07,
+        22.4
+      ],
+      "raw_joints_deg": [
+        61.996,
+        7.391,
+        -2.245,
+        111.807,
+        -18.052,
+        -23.511,
+        50.596
+      ],
+      "note": "XY from NERO hover after pick-a744147a07; Z=17.3mm grasp depth"
+    },
+    "piper_handover": {
+      "label": "PiPER · 换手对接位",
+      "arm": "piper",
+      "captured_at": 1795957949.854683,
+      "tcp_world_mm": [
+        -18.32,
+        74.45,
+        328.81
+      ],
+      "raw_joints_deg": [
+        7.668,
+        70.067,
+        -40.756,
+        24.858,
+        -25.205,
+        41.175
+      ],
+      "gripper_width_mm": 63.63,
+      "note": "Recorded from live PiPER TCP under calibration cal-20261129T082240-61769d (pitched handover supported)"
+    },
+    "piper_place_A": {
+      "label": "PiPER · 放置点（A 区）",
+      "arm": "piper",
+      "captured_at": 1795928561.1638093,
+      "tcp_world_mm": [
+        157.99,
+        3.16,
+        1.14
+      ],
+      "raw_joints_deg": [
+        24.137,
+        98.174,
+        -44.297,
+        2.625,
+        42.519,
+        22.286
+      ],
+      "gripper_width_mm": 1.0,
+      "note": "Taught tabletop lowest point; actual placement release Z defaults to pick grasp Z (>=10 mm)"
+    }
+  },
+  "calibration_session": "cal-20261129T082240-61769d"
+}

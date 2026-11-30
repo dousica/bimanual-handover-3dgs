@@ -1,0 +1,12 @@
+viser==1.1.1
+yourdfpy==0.0.60
+pycollada==0.9.3
+numpy==2.5.5
+scipy==1.18.1
+Pillow==13.0.0
+trimesh==5.2.2
+python-fcl==0.7.0.11
+fast-simplification==0.2.0
+pin==4.1.0
+ompl==2.0.1
+./vendor/pyAgxArm

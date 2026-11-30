@@ -1,0 +1,134 @@
+{
+  "piper": {
+    "adapter_serial": "003100405343570F20363330",
+    "channel_at_query": "can0",
+    "profile": "v189",
+    "firmware": {
+      "hardware_version": "H-V1.2-1",
+      "motor_ratio_and_batch": "10",
+      "node_type": "ARM_MC",
+      "software_version": "S-V1.9-1",
+      "production_date": "260904",
+      "node_number": "15"
+    },
+    "limits": [
+      {
+        "min_deg": -150.0,
+        "max_deg": 150.0,
+        "max_velocity_rad_s": 3.0
+      },
+      {
+        "min_deg": 0.0,
+        "max_deg": 180.0,
+        "max_velocity_rad_s": 3.0
+      },
+      {
+        "min_deg": -170.0,
+        "max_deg": 0.0,
+        "max_velocity_rad_s": 3.0
+      },
+      {
+        "min_deg": -100.0,
+        "max_deg": 100.0,
+        "max_velocity_rad_s": 3.0
+      },
+      {
+        "min_deg": -70.0,
+        "max_deg": 70.0,
+        "max_velocity_rad_s": 3.0
+      },
+      {
+        "min_deg": -180.0,
+        "max_deg": 180.0,
+        "max_velocity_rad_s": 3.0
+      }
+    ],
+    "raw_joints_deg": [
+      25.013,
+      -0.451,
+      -1.566,
+      0.863,
+      12.913,
+      7.289000000000001
+    ],
+    "status": "ArmMsgFeedbackStatusV188:\n  ctrl_mode: TEACHING_MODE(0x2)\n  arm_status: NORMAL(0x0)\n  mode_feedback: MOVE_P(0x0)\n  teach_status: STOP_RECORDING(0x2)\n  motion_status: REACH_TARGET_POS_SUCCESSFULLY(0x0)\n  trajectory_num: 0\n  err_status:   ErrStatus:\n    joint_1_angle_limit: False\n    joint_2_angle_limit: False\n    joint_3_angle_limit: False\n    joint_4_angle_limit: False\n    joint_5_angle_limit: False\n    joint_6_angle_limit: False\n    communication_status_joint_1: False\n    communication_status_joint_2: False\n    communication_status_joint_3: False\n    communication_status_joint_4: False\n    communication_status_joint_5: False\n    communication_status_joint_6: False",
+    "query_frame_ids": [
+      "0x4af",
+      "0x472",
+      "0x472",
+      "0x472",
+      "0x472",
+      "0x472",
+      "0x472"
+    ],
+    "recorded_at": 1795787426.917736
+  },
+  "nero": {
+    "adapter_serial": "004100424648571520303731",
+    "channel_at_query": "can1",
+    "profile": "v121",
+    "firmware": {
+      "software_version": "1.21"
+    },
+    "limits": [
+      {
+        "min_deg": -155.0,
+        "max_deg": 155.0,
+        "max_velocity_rad_s": 3.14
+      },
+      {
+        "min_deg": -100.0,
+        "max_deg": 100.0,
+        "max_velocity_rad_s": 3.14
+      },
+      {
+        "min_deg": -158.0,
+        "max_deg": 158.0,
+        "max_velocity_rad_s": 3.14
+      },
+      {
+        "min_deg": -58.0,
+        "max_deg": 123.0,
+        "max_velocity_rad_s": 3.14
+      },
+      {
+        "min_deg": -158.0,
+        "max_deg": 158.0,
+        "max_velocity_rad_s": 3.92
+      },
+      {
+        "min_deg": -42.0,
+        "max_deg": 55.0,
+        "max_velocity_rad_s": 3.92
+      },
+      {
+        "min_deg": -90.0,
+        "max_deg": 90.0,
+        "max_velocity_rad_s": 3.92
+      }
+    ],
+    "raw_joints_deg": [
+      120.851,
+      -107.009,
+      -2.298,
+      125.79799999999999,
+      -3.874,
+      -4.982000000000001,
+      97.141
+    ],
+    "status": "ArmMsgFeedbackStatusV111:\n  ctrl_mode: ETHERNET_CONTROL_MODE(0x3)\n  arm_status: JOINT_BRAKE_NOT_RELEASED(0x6)\n  mode_feedback: MOVE_P(0x0)\n  teach_status: DISABLED(0x0)\n  motion_status: REACH_TARGET_POS_SUCCESSFULLY(0x0)\n  trajectory_num: 0\n  err_status:   ErrStatus:\n    joint_1_angle_limit: False\n    joint_2_angle_limit: False\n    joint_3_angle_limit: False\n    joint_4_angle_limit: False\n    joint_5_angle_limit: False\n    joint_6_angle_limit: False\n    joint_7_angle_limit: False\n    communication_status_joint_1: False\n    communication_status_joint_2: False\n    communication_status_joint_3: False\n    communication_status_joint_4: False\n    communication_status_joint_5: False\n    communication_status_joint_6: False\n    communication_status_joint_7: False",
+    "query_frame_ids": [
+      "0x4af",
+      "0x472",
+      "0x472",
+      "0x472",
+      "0x472",
+      "0x472",
+      "0x472",
+      "0x472"
+    ],
+    "recorded_at": 1795787432.7037683,
+    "limits_source": "nero-limit-recheck.json",
+    "limits_verified_at": 1795862330.2517264
+  }
+}
